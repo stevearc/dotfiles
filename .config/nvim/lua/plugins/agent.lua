@@ -42,7 +42,7 @@ return {
         local window = require("agents.window")
         local bufnr = proc.bufnr
 
-        vim.keymap.set("t", "<C-i>", function() vim.cmd.close() end, { buffer = bufnr })
+        vim.keymap.set("t", "<C-q>", function() vim.cmd.close() end, { buffer = bufnr })
 
         if Snacks then
           vim.keymap.set("t", "<C-f>", function()
