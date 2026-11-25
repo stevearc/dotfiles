@@ -103,6 +103,8 @@ _install_mac() {
 }
 
 _install_linux() {
+  local relative_path_script
+  relative_path_script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/relative_path.py"
   [ -n "$SILENT" ] && silent="-s"
 
   local suffix="$(_get_dist_suffix)"
@@ -116,7 +118,9 @@ _install_linux() {
     "./$NAME.appimage" --appimage-extract >/dev/null
     rm -rf "$NAME-appimage"
     mv squashfs-root "$NAME-appimage"
-    ln -s -f "$HOME/.appimages/$NAME-appimage/AppRun" "$DEST/$NAME"
+    local target
+    target=$(python3 "$relative_path_script" "$HOME/.appimages/$NAME-appimage/AppRun" "$DEST/$NAME")
+    ln -s -f "$target" "$DEST/$NAME"
     rm "$NAME.appimage"
     popd
   else

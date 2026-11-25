@@ -319,9 +319,11 @@ install-hooks() {
     fi
     local dest="${hookdir}/${base}"
     local abspath=$(realpath "$script")
+    local target
+    target=$(python3 "$HOME/dotfiles/scripts/relative_path.py" "$abspath" "$dest") || return
     rm -f "$dest"
     echo "Installing $base hook"
-    ln -s "$abspath" "$dest"
+    ln -s "$target" "$dest"
   done
 }
 

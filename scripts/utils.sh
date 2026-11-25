@@ -65,13 +65,15 @@ prompt() {
 link() {
   local source="${1?missing source}"
   local dest="${2?missing dest}"
+  local target
+  target=$(python3 "$HERE/scripts/relative_path.py" "$source" "$dest") || return
   if [ $LINUX ]; then
-    ln -sfT "$source" "$dest"
+    ln -sfT "$target" "$dest"
   elif [ $MAC ]; then
     if [ -L "$dest" ] || [ -e "$dest" ]; then
       rm -rf "$dest"
     fi
-    ln -s "$source" "$dest"
+    ln -s "$target" "$dest"
   fi
 }
 

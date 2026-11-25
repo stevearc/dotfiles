@@ -79,12 +79,17 @@ fi
 # Delete ~/.cache/npm-prefix after changing node versions.
 if command -v npm >/dev/null 2>&1; then
   _npm_prefix_cache="$HOME/.cache/npm-prefix"
-  if [ ! -s "$_npm_prefix_cache" ]; then
+  _npm_prefix=
+  if [ -s "$_npm_prefix_cache" ]; then
+    _npm_prefix=$(<"$_npm_prefix_cache")
+  fi
+  # A home directory move can leave an otherwise populated cache pointing nowhere.
+  if [ ! -d "$_npm_prefix" ]; then
     mkdir -p "$(dirname "$_npm_prefix_cache")"
     npm prefix -g >"$_npm_prefix_cache" 2>/dev/null
+    _npm_prefix=$(<"$_npm_prefix_cache")
   fi
-  _npm_prefix=$(<"$_npm_prefix_cache")
-  [ -n "$_npm_prefix" ] && PATH="$_npm_prefix/bin:$PATH"
+  [ -d "$_npm_prefix" ] && PATH="$_npm_prefix/bin:$PATH"
   unset _npm_prefix_cache _npm_prefix
 fi
 # Alias definitions.

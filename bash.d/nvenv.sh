@@ -253,7 +253,10 @@ _nvenv-clone() {
   for plugpath in "$src_site"/*; do
     local plugin
     plugin="$(basename "$plugpath")"
-    ln -s "$plugpath" "$HOME/.local/share/nvenv/$dest/data/nvim/site/pack/$plugin"
+    local link_dest="$HOME/.local/share/nvenv/$dest/data/nvim/site/pack/$plugin"
+    local target
+    target=$(python3 "$HOME/dotfiles/scripts/relative_path.py" "$plugpath" "$link_dest") || return
+    ln -s "$target" "$link_dest"
   done
   mkdir -p "$HOME/.local/share/nvenv/$dest/config/nvim"
   rsync -rLptgoD "$src_config" "$HOME/.local/share/nvenv/$dest/config/"

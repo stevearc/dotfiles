@@ -14,11 +14,11 @@ dotcmd-virt-shared-folder() {
 }
 
 dc-install-nvm() {
-  if [ -e ~/.bash.d/nvm.sh ]; then
-    source ~/.bash.d/nvm.sh || :
-  fi
+  mkdir -p ~/.bash.d
+  link "$HERE/bash.d/nvm.sh" "$HOME/.bash.d/nvm.sh"
+  source ~/.bash.d/nvm.sh || :
   hascmd nvm && nvm current && return
-  local nvm_dir="${XDG_DATA_HOME-$HOME/.local/share}/nvm"
+  local nvm_dir="${XDG_DATA_HOME:-$HOME/.local/share}/nvm"
   if [ ! -e "$nvm_dir" ]; then
     mkdir -p "$nvm_dir"
     local latest
@@ -28,9 +28,7 @@ dc-install-nvm() {
     curl -o- "https://raw.githubusercontent.com/nvm-sh/nvm/$latest/install.sh" |
       NVM_DIR="$nvm_dir" PROFILE=/dev/null bash
   fi
-  source "$nvm_dir/nvm.sh"
-  mkdir -p ~/.bash.d
-  echo -e "source $nvm_dir/nvm.sh\nsource $nvm_dir/bash_completion" >~/.bash.d/nvm.sh
+  source ~/.bash.d/nvm.sh
   local node_version
   node_version=$(nvm ls-remote | tail -n 1 | awk '{print $1}')
   nvm ls "$node_version" || nvm install --default "$node_version"
@@ -99,7 +97,7 @@ install-language-zig() {
     tar -xf "$tarball"
     rm -rf "$HOME/.local/share/zig-x86_64-linux-${ZIG_VERSION}"
     mv "$dirname" ~/.local/share
-    ln -sf "$HOME/.local/share/${dirname}/zig" "$HOME/.local/bin/zig"
+    link "$HOME/.local/share/${dirname}/zig" "$HOME/.local/bin/zig"
     popd >/dev/null
   fi
 
@@ -112,7 +110,7 @@ install-language-zig() {
   rm -rf ~/.local/share/zig-nightly
   mkdir -p ~/.local/share/zig-nightly
   tar -xf "$tarball" --strip-components=1 -C ~/.local/share/zig-nightly
-  ln -sf "$HOME/.local/share/zig-nightly/zig" "$HOME/.local/bin/zig-nightly"
+  link "$HOME/.local/share/zig-nightly/zig" "$HOME/.local/bin/zig-nightly"
   popd >/dev/null
 
   local ZLS_LATEST
@@ -125,7 +123,7 @@ install-language-zig() {
     tar -xf zls-x86_64-linux.tar.xz
     rm -f zls-x86_64-linux.tar.xz
     chmod +x "$HOME/.local/share/nvim/language-servers/zls/zls"
-    ln -sf "$HOME/.local/share/nvim/language-servers/zls/zls" "$HOME/.local/bin/zls"
+    link "$HOME/.local/share/nvim/language-servers/zls/zls" "$HOME/.local/bin/zls"
     popd >/dev/null
   fi
 }
@@ -219,7 +217,7 @@ install-lua-ls() {
     rm -f lua-language-server.tar.gz
 
     rm -f ~/.local/bin/lua-language-server
-    ln -s ~/.local/share/nvim/language-servers/lua-language-server/bin/lua-language-server ~/.local/bin
+    link "$HOME/.local/share/nvim/language-servers/lua-language-server/bin/lua-language-server" "$HOME/.local/bin/lua-language-server"
   fi
   popd
 }
