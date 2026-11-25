@@ -12,6 +12,10 @@ return {
     "mfussenegger/nvim-dap",
     dependencies = {
       { "leoluz/nvim-dap-go", config = true },
+      {
+        "mfussenegger/nvim-dap-python",
+        config = function() require("dap-python").setup("python") end,
+      },
       "rcarriga/nvim-dap-ui",
       { "theHamsta/nvim-dap-virtual-text", config = true },
       { "stevearc/overseer.nvim" },
