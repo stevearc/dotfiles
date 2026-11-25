@@ -63,7 +63,10 @@ return {
 
           local lang = vim.treesitter.language.get_lang(vim.bo[args.buf].filetype)
           if require("nvim-treesitter.parsers")[lang] ~= nil then
-            require("nvim-treesitter").install(lang):await(function()
+            local ts = require("nvim-treesitter")
+            -- force installation if the parser is missing.
+            local missing_parser = not vim.list_contains(ts.get_installed("parsers"), lang)
+            ts.install(lang, { force = missing_parser }):await(function()
               local ts_supported = pcall(vim.treesitter.start, args.buf)
               if ts_supported then
                 vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
