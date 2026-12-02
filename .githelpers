@@ -54,23 +54,32 @@ contextual_git_log() {
     after="--after=\"$after\""
   fi
 
-  local tmpfile
-  tmpfile=$(mktemp)
-  git log $after --all --graph --abbrev-commit --date=relative --color=always --pretty="tformat:${FORMAT}" "$@" |
+  local head tmpfile
+  head=$(git rev-parse --verify HEAD) || return
+  tmpfile=$(mktemp) || return
+  # Keep the full commit ID in its own field so subjects cannot match HEAD.
+  git log $after --exclude='refs/prefetch/*' --all --decorate-refs-exclude='refs/prefetch/*' \
+    --graph --abbrev-commit --date=relative --color=always --pretty="tformat:%x09%H%x09${FORMAT}" "$@" |
     # Replace (2 years ago) with (2 years)
     sed -Ee 's/(^[^<]*) ago\)/\1)/' |
     # Replace (2 years, 5 months) with (2 years)
     sed -Ee 's/(^[^<]*), [[:digit:]]+ .*months?\)/\1)/' >"$tmpfile"
 
   local head_line
-  head_line=$(grep -n "[^/]HEAD" -m 1 "$tmpfile" | cut -f 1 -d :)
+  head_line=$(awk -F '\t' -v head="$head" '$2 == head { print NR; exit }' "$tmpfile")
   local cutoff
   cutoff=$((head_line - height / 2))
   if [ $cutoff -le 0 ]; then
-    head -n "$height" "$tmpfile" # | column -s '}' -t
-  else
-    tail -n "+$cutoff" "$tmpfile" | head -n "$height" # | column -s '}' -t
+    cutoff=1
   fi
+  awk -F '\t' -v start="$cutoff" -v height="$height" '
+    NR >= start + height { exit }
+    NR >= start {
+      if ($2 ~ /^[0-9a-f]+$/) sub("\t" $2 "\t", "")
+      print
+    }
+  ' "$tmpfile"
+  rm -f -- "$tmpfile"
 }
 
 contextual_git_log_paged() {
