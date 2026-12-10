@@ -118,8 +118,12 @@ local function open_terminal_win(bufnr, background)
       if vim.api.nvim_win_is_valid(winid) then
         width = vim.o.columns - border - 2 * padding
         height = vim.o.lines - vim.o.cmdheight - border - 2 * padding
-        vim.api.nvim_win_set_width(winid, width)
-        vim.api.nvim_win_set_height(winid, height)
+        if vim.fn.has("nvim-0.13") == 1 then
+          vim.api.nvim_win_resize(winid, math.max(0, width), math.max(0, height), {})
+        else
+          vim.api.nvim_win_set_width(winid, width)
+          vim.api.nvim_win_set_height(winid, height)
+        end
       else
         return true
       end

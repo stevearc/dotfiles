@@ -357,7 +357,12 @@ vim.api.nvim_create_user_command("W", function(params)
   if math.floor(width) ~= width then
     width = math.floor(width * vim.o.columns)
   end
-  vim.api.nvim_win_set_width(0, width)
+  if vim.fn.has("nvim-0.13") == 1 then
+    -- nvim_win_resize rejects negative values, while nvim_win_set_width clamps them
+    vim.api.nvim_win_resize(0, math.max(0, width), -1, {})
+  else
+    vim.api.nvim_win_set_width(0, width)
+  end
 end, { nargs = 1 })
 vim.api.nvim_create_user_command("H", function(params)
   local height_str = params.fargs[1]
@@ -371,7 +376,11 @@ vim.api.nvim_create_user_command("H", function(params)
   if math.floor(height) ~= height then
     height = math.floor(height * vim.o.lines - vim.o.cmdheight)
   end
-  vim.api.nvim_win_set_height(0, height)
+  if vim.fn.has("nvim-0.13") == 1 then
+    vim.api.nvim_win_resize(0, -1, math.max(0, height), {})
+  else
+    vim.api.nvim_win_set_height(0, height)
+  end
 end, { nargs = 1 })
 
 -- bootstrap lazy.nvim

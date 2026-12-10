@@ -1,3 +1,12 @@
+---@param height integer
+local function set_height(height)
+  if vim.fn.has("nvim-0.13") == 1 then
+    vim.api.nvim_win_resize(0, -1, height, {})
+  else
+    vim.api.nvim_win_set_height(0, height)
+  end
+end
+
 local function bufgrep(text)
   vim.cmd.cclose()
   vim.cmd("%argd")
@@ -36,7 +45,7 @@ return {
           ">",
           function()
             require("quicker").expand({ before = 2, after = 2, add_to_existing = true })
-            vim.api.nvim_win_set_height(0, math.min(20, vim.api.nvim_buf_line_count(0)))
+            set_height(math.min(20, vim.api.nvim_buf_line_count(0)))
           end,
           desc = "Expand quickfix context",
         },
@@ -44,7 +53,7 @@ return {
           "<",
           function()
             require("quicker").collapse()
-            vim.api.nvim_win_set_height(0, math.max(4, math.min(10, vim.api.nvim_buf_line_count(0))))
+            set_height(math.max(4, math.min(10, vim.api.nvim_buf_line_count(0))))
           end,
           desc = "Collapse quickfix context",
         },

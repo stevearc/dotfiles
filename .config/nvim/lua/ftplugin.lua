@@ -13,9 +13,7 @@ local function validate_keys(keys)
   if not keys then
     return
   end
-  vim.validate({
-    bindings = { keys, "t" },
-  })
+  vim.validate("bindings", keys, "table")
   for _, v in ipairs(keys) do
     if type(v) ~= "table" then
       error("ftplugin keys must be an array of arrays")
