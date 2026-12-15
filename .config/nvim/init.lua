@@ -290,19 +290,6 @@ vim.keymap.set("n", "<leader>r", [[*N:s//<C-R>=expand("<cword>")<CR>]])
 -- Expand %% to current directory in command mode
 vim.cmd.cabbr({ args = { "<expr>", "%%", "&filetype == 'oil' ? bufname('%')[6:] : expand('%:p:h')" } })
 
-vim.api.nvim_create_autocmd("FocusGained", {
-  desc = "Reload files from disk when we focus vim",
-  pattern = "*",
-  command = "if getcmdwintype() == '' | checktime | endif",
-  group = aug,
-})
-vim.api.nvim_create_autocmd("BufEnter", {
-  desc = "Every time we enter an unmodified buffer, check if it changed on disk",
-  pattern = "*",
-  command = "if &buftype == '' && !&modified && expand('%') != '' | exec 'checktime ' . expand('<abuf>') | endif",
-  group = aug,
-})
-
 -- Close the scratch preview automatically
 vim.api.nvim_create_autocmd({ "CursorMovedI", "InsertLeave" }, {
   desc = "Close the popup-menu automatically",

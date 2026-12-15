@@ -1,6 +1,3 @@
-local is_mac = vim.uv.os_uname().sysname == "Darwin"
-local node = vim.uv.os_homedir() .. "/.nodenv/versions/23.11.0/bin/node"
-
 return {
   { "stevearc/stickybuf.nvim", cmd = { "PinBuffer", "PinBuftype", "PinFiletype" }, opts = {} },
   { "lambdalisue/suda.vim", cmd = { "SudaRead", "SudaWrite" } },
@@ -42,24 +39,6 @@ return {
     lazy = true,
     config = true,
   },
-  {
-    "ojroques/nvim-osc52",
-    -- Only change the clipboard if we're in a SSH session and using tmux (nvim 0.10 has osc52
-    -- support built-in otherwise)
-    cond = os.getenv("SSH_CLIENT") ~= nil and os.getenv("TMUX") ~= nil,
-    config = function()
-      local osc52 = require("osc52")
-      local function copy(lines, _) osc52.copy(table.concat(lines, "\n")) end
-
-      local function paste() return { vim.fn.split(vim.fn.getreg(""), "\n"), vim.fn.getregtype("") } end
-
-      vim.g.clipboard = {
-        name = "osc52",
-        copy = { ["+"] = copy, ["*"] = copy },
-        paste = { ["+"] = paste, ["*"] = paste },
-      }
-    end,
-  },
   { "stevearc/openai.nvim", cmd = { "AIChat", "AIEdit" }, config = true },
   {
     "willothy/flatten.nvim",
@@ -96,31 +75,6 @@ return {
           end
         end,
       },
-    },
-  },
-  {
-    "zbirenbaum/copilot.lua",
-    cond = is_mac and vim.fn.filereadable(node) == 1,
-    cmd = "Copilot",
-    event = "InsertEnter",
-    opts = {
-      suggestion = {
-        enabled = true,
-        auto_trigger = true,
-        debounce = 75,
-        keymap = {
-          accept = "<C-f>",
-          accept_word = false,
-          accept_line = false,
-          next = "<C-n>",
-          prev = "<C-p>",
-          dismiss = "<C-e>",
-        },
-      },
-      panel = {
-        enabled = false,
-      },
-      copilot_node_command = vim.uv.os_homedir() .. "/.nodenv/versions/23.11.0/bin/node",
     },
   },
   {
