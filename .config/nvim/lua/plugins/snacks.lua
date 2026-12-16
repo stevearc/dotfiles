@@ -48,19 +48,6 @@ return {
   lazy = false,
   config = function(_, opts)
     require("snacks").setup(opts)
-    vim.keymap.set("n", "z=", function()
-      local word = vim.fn.expand("<cword>")
-      local suggestions = vim.fn.spellsuggest(word)
-      vim.ui.select(
-        suggestions,
-        {},
-        vim.schedule_wrap(function(selected)
-          if selected then
-            vim.cmd.normal({ args = { "ciw" .. selected }, bang = true })
-          end
-        end)
-      )
-    end)
     -- Load notifier immediately because at require-time it calls nvim_create_namespace, and that
     -- will error if it's called inside a lua loop callback. Which sometimes happens.
     require("snacks.notifier")
