@@ -138,7 +138,7 @@ install-language-go() {
     else
       suffix="amd64"
     fi
-    local pkg="go1.26.1.linux-${suffix}.tar.gz"
+    local pkg="go1.27.5.linux-${suffix}.tar.gz"
     if [ ! -e "$pkg" ]; then
       wget -O "$pkg" "https://golang.org/dl/$pkg"
     fi
