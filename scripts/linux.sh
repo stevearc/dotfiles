@@ -170,7 +170,7 @@ install-language-common() {
   install-language-misc
 }
 
-install-claude() {
+dc-install-claude() {
   curl -fsSL https://claude.ai/install.sh | bash
 }
 
