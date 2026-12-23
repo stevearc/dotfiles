@@ -244,7 +244,7 @@ def cmd_up(args):
             # TODO make this configurable
             user_data="""#cloud-config
 runcmd:
-  - 'curl https://raw.githubusercontent.com/stevearc/dotfiles/master/bootstrap/bootstrap-cloud-arch.sh | /bin/bash -s'
+  - 'curl -fsSL https://raw.githubusercontent.com/stevearc/dotfiles/master/bootstrap/bootstrap-cloud-arch.sh -o /tmp/bootstrap.sh && /bin/bash /tmp/bootstrap.sh'
             """,
         )
         if not resp:
@@ -271,11 +271,21 @@ runcmd:
         copy_ssh_keys(args.name)
     print(f"Droplet {args.name} ready")
     if fresh_image:
-        print("Tailing cloud-init log (Ctrl-C to stop)...")
-        subprocess.run(
+        print("Tailing cloud-init log until it finishes (Ctrl-C to stop)...")
+        result = subprocess.run(
             ["ssh", "-o", "StrictHostKeyChecking=no", args.name,
-             "sudo", "tail", "-f", "/var/log/cloud-init-output.log"],
+             "sudo bash -c 'tail -n +1 -f /var/log/cloud-init-output.log & t=$!; "
+             "cloud-init status --wait >/dev/null; s=$?; sleep 1; kill $t; exit $s'"],
         )
+        # cloud-init status exit codes: 0 = success, 1 = error, 2 = recoverable error
+        if result.returncode == 2:
+            print(f"WARNING: cloud-init finished with recoverable errors. "
+                  f"Run 'ssh {args.name} cloud-init status --long' for details")
+        elif result.returncode != 0:
+            print(f"ERROR: cloud-init failed (exit {result.returncode}). "
+                  f"Run 'ssh {args.name} cloud-init status --long' for details",
+                  file=sys.stderr)
+            sys.exit(1)
 
 
 def get_default_ssh_key() -> str:
