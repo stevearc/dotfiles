@@ -29,25 +29,43 @@ hs.alert.show("Config loaded")
 --Predicate that checks if a window belongs to a screen
 function isInScreen(screen, win) return win:screen() == screen end
 
+-- Thumbnails require snapshotting every window on each keypress, which is the
+-- main source of lag. Windows that can't be snapshotted render as a big X.
+hs.window.switcher.ui.showThumbnails = false
+hs.window.switcher.ui.showSelectedThumbnail = false
+
 -- include minimized/hidden windows, current Space & screen only
+local function newSwitcherFilter(screenId)
+  return hs.window.filter
+    .new({})
+    :setCurrentSpace(true)
+    :setScreens(screenId)
+    -- Skip untitled windows (invisible helper/utility windows from Electron apps, etc.)
+    :setDefaultFilter({ allowRoles = "AXStandardWindow", allowTitles = 1 })
+end
+
 local switchers = setmetatable({}, {
   __index = function(t, key)
-    local switcher =
-      hs.window.switcher.new(hs.window.filter.new({}):setCurrentSpace(true):setScreens(key):setDefaultFilter({}))
+    local switcher = hs.window.switcher.new(newSwitcherFilter(key))
     rawset(t, key, switcher)
     return switcher
   end,
 })
 
-hs.hotkey.bind("cmd", "`", function()
-  local switcher = switchers[hs.window.focusedWindow():screen():id()]
-  switcher:next()
-end)
+local function currentSwitcher()
+  local win = hs.window.focusedWindow()
+  local screen = win and win:screen() or hs.screen.mainScreen()
+  return switchers[screen:id()]
+end
 
-hs.hotkey.bind("cmd-shift", "`", function()
-  local switcher = switchers[hs.window.focusedWindow():screen():name()]
-  switcher:previous()
-end)
+-- Build switchers up front so the first keypress doesn't pay the windowfilter startup cost
+for _, screen in ipairs(hs.screen.allScreens()) do
+  local _ = switchers[screen:id()]
+end
+
+hs.hotkey.bind("cmd", "`", function() currentSwitcher():next() end)
+
+hs.hotkey.bind("cmd-shift", "`", function() currentSwitcher():previous() end)
 
 function focusScreen(screen)
   --Get windows within screen, ordered from front to back.
@@ -72,7 +90,27 @@ end
 --   end)
 -- end
 
-hs.hotkey.bind({ "cmd", "shift" }, "d", function() log.i("Debug") end)
+-- Log the windows the switcher would show, to help track down bogus entries
+hs.hotkey.bind({ "cmd", "shift" }, "d", function()
+  local win = hs.window.focusedWindow()
+  local screen = win and win:screen() or hs.screen.mainScreen()
+  for _, w in ipairs(newSwitcherFilter(screen:id()):getWindows()) do
+    log.i(
+      string.format(
+        "%s | %q | role=%s subrole=%s standard=%s visible=%s minimized=%s size=%s",
+        w:application() and w:application():name(),
+        w:title(),
+        w:role(),
+        w:subrole(),
+        w:isStandard(),
+        w:isVisible(),
+        w:isMinimized(),
+        w:size()
+      )
+    )
+  end
+  hs.toggleConsole()
+end)
 
 hs.hotkey.bind({ "cmd", "shift" }, "c", function() hs.toggleConsole() end)
 
