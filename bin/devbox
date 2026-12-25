@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 """Command line tool for managing a Digital Ocean development box"""
 import argparse
+import difflib
 import json
 import logging
 import os
@@ -191,7 +192,7 @@ def cmd_up_add_args(parser):
         default=os.getenv("DO_REGION", "nyc1"),
     )
     parser.add_argument(
-        "-s", "--size", help="The size of the devbox", default="g-4vcpu-16gb"
+        "-s", "--size", help="The size of the devbox", default="s-8vcpu-16gb"
     )
     parser.add_argument(
         "--default-image",
@@ -208,6 +209,38 @@ def select_region(regions: List[str], region: str) -> str:
             if r.startswith(pref):
                 return r
     return regions[0]
+
+
+def format_size_row(size: Dict) -> tuple:
+    return (
+        size["slug"],
+        "{}c".format(size["vcpus"]),
+        "{:.0f}m".format(size["memory"] / 1024),
+        "${:1.2f}/hr".format(size["price_hourly"]),
+        size["description"],
+    )
+
+
+def check_size_available(size: str, region: str, min_disk: int) -> None:
+    resp = call("/v2/sizes", per_page=200)
+    if not resp:
+        raise Exception("Could not fetch droplet sizes")
+    sizes = {
+        s["slug"]: s
+        for s in resp["sizes"]
+        if s["available"] and region in s["regions"] and s["disk"] >= min_disk
+    }
+    if size in sizes:
+        return
+    print(f"ERROR: size {size} is not available in region {region}", file=sys.stderr)
+    suggestions = difflib.get_close_matches(size, list(sizes), n=5, cutoff=0.4)
+    if suggestions:
+        print("Similar sizes available (pass one with -s):", file=sys.stderr)
+        rows = [format_size_row(sizes[slug]) for slug in suggestions]
+        print_table(rows, prefix="  ", file=sys.stderr)
+    else:
+        print(f"Run 'devbox sizes -r {region}' to see available sizes", file=sys.stderr)
+    sys.exit(1)
 
 
 def cmd_up(args):
@@ -233,6 +266,7 @@ def cmd_up(args):
                 % (args.name, snap["name"])
             )
         region = select_region(snap["regions"], args.region)
+        check_size_available(args.size, region, snap.get("min_disk_size", 0))
         resp = call(
             "/v2/droplets",
             "POST",
@@ -582,15 +616,7 @@ def cmd_sizes(args):
             continue
         if not any(map(lambda r: r.startswith(args.region), image["regions"])):
             continue
-        entries.append(
-            (
-                image["slug"],
-                "{}c".format(image["vcpus"]),
-                "{:.0f}m".format(image["memory"] / 1024),
-                "${:1.2f}/hr".format(image["price_hourly"]),
-                image["description"],
-            )
-        )
+        entries.append(format_size_row(image))
     entries.sort()
     print_table(entries)
 
@@ -683,7 +709,7 @@ def cmd_del_key(args):
     print(f"No key '{args.name}' found")
 
 
-def print_table(table: List[List[str]]):
+def print_table(table: List[List[str]], prefix: str = "", file=None):
     max_len = [len(e) for e in table[0]]
     for entry in table:
         for i, e in enumerate(entry):
@@ -692,7 +718,7 @@ def print_table(table: List[List[str]]):
     for entry in table:
         lines.append(" ".join([e.ljust(max_len[i]) for i, e in enumerate(entry)]))
     for line in lines:
-        print(line)
+        print(prefix + line, file=file)
 
 
 def _setup_logging(args: argparse.Namespace) -> None:
