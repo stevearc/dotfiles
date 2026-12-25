@@ -125,6 +125,10 @@ vim.o.wildmode = "longest,list,full"
 vim.o.winborder = "rounded"
 vim.o.messagesopt = "hit-enter,history:1000"
 vim.o.tabclose = "uselast"
+local is_ssh = os.getenv("SSH_TTY") or os.getenv("SSH_CONNECTION")
+if is_ssh then
+  vim.g.clipboard = "osc52"
+end
 
 -- Window options
 vim.opt.list = true -- show whitespace
@@ -153,7 +157,7 @@ else
   vim.o.grepprg = "grep -nIR $* /dev/null"
 end
 
-local is_tty = os.getenv("XDG_SESSION_TYPE") == "tty" and os.getenv("SSH_TTY") == ""
+local is_tty = os.getenv("XDG_SESSION_TYPE") == "tty" and not is_ssh
 if is_tty then
   vim.o.termguicolors = false
 else
